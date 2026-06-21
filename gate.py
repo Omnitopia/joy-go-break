@@ -15,7 +15,8 @@ from pathlib import Path
 DATA_DIR = Path.home() / ".joy-go-break"
 STATE_FILE = DATA_DIR / "state.json"
 LOG_FILE = DATA_DIR / "gate.log"
-INTERVAL_MIN = 30  # 每隔多少分钟提醒一次
+INTERVAL_MIN = 30    # 每隔多少分钟提醒一次
+IDLE_RESET_MIN = 240  # 超过这么久没操作，重置计时不弹窗（避免睡觉回来被催）
 
 
 def log(msg: str) -> None:
@@ -64,6 +65,13 @@ def main() -> int:
 
     elapsed_min = (now - last) / 60
     if elapsed_min < INTERVAL_MIN:
+        return 0
+
+    if elapsed_min >= IDLE_RESET_MIN:
+        # 太久没用了（睡觉/出门），重置计时，不打扰
+        log(f"空闲重置（距上次 {elapsed_min:.1f} 分钟）")
+        state["last_ts"] = now
+        save_state(state)
         return 0
 
     # 时间到了，弹窗
